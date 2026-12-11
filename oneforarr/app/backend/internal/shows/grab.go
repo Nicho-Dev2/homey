@@ -80,9 +80,9 @@ func downloading(sh store.Show, e store.Episode) bool {
 // episodes can run at the same time; the same one can't run twice. It
 // returns a message for the owner and saves it as the show's last search.
 func (s *Service) SearchAndGrab(ctx context.Context, id int, t Target) (string, error) {
-	key := fmt.Sprintf("%d:%s", id, t.String())
+	key := searchKey{id, t}
 	if t.Season == 0 {
-		key = fmt.Sprintf("%d:all", id)
+		key.target = Target{} // every missing episode
 	}
 	if _, running := s.busy.LoadOrStore(key, true); running {
 		return "", errors.New("Already searching for this.")
@@ -144,7 +144,7 @@ func (s *Service) searchEpisodes(ctx context.Context, sh store.Show, eps []store
 	slots := make(chan struct{}, parallelSearches)
 	for _, e := range eps {
 		t := Target{Season: e.Season, Episode: e.Number}
-		key := fmt.Sprintf("%d:%s", sh.TMDBID, t)
+		key := searchKey{sh.TMDBID, t}
 		if _, running := s.busy.LoadOrStore(key, true); running {
 			continue // already being searched from its own button
 		}

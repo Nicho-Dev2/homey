@@ -164,7 +164,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) {
 	for _, e := range sh.Episodes {
 		eps = append(eps, episodeView{e, Aired(e, s.Now()), downloading(sh, e)})
 	}
-	webserver.JSON(w, http.StatusOK, map[string]any{"show": sh, "episodes": eps, "folder": FolderName(sh)})
+	webserver.JSON(w, http.StatusOK, map[string]any{"show": sh, "episodes": eps, "folder": FolderName(sh), "searching": s.Searching(id)})
 }
 
 func (s *Service) handleChange(w http.ResponseWriter, r *http.Request) {

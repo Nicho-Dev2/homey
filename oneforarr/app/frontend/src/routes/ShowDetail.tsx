@@ -3,20 +3,25 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorText } from "../components/Form";
+import { ChevronIcon } from "../components/Icons";
 import { CancelDownload, Poster, ProgressBar, StuckNote, formatETA } from "../components/MovieBits";
-import { api, type Episode, type Message, type Preset, type Show, type ShowDownload } from "../lib/api";
+import { api, type Episode, type Message, type Preset, type Show, type ShowDownload, type Target } from "../lib/api";
 import { formatAge, formatSize } from "../lib/format";
 import { navigate, onLinkClick } from "../lib/router";
 
-type Data = { show: Show; episodes: Episode[]; folder: string };
+// searching: the searches still running on the server (they outlive a reload).
+type Data = { show: Show; episodes: Episode[]; folder: string; searching: Target[] };
 type Note = { ok: boolean; text: string };
 
 export function ShowDetail({ id }: { id: string }) {
   const [data, setData] = useState<Data | null>(null);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState<Note | null>(null);
-  // Searches run side by side: each button has its own busy state and note.
+  // Results of show and season actions pop up at the bottom for a few
+  // seconds, so they don't push the page around.
+  const [toast, setToast] = useState<Note | null>(null);
+  // Searches run side by side: each button has its own busy state; an
+  // episode's result shows in its row.
   const [running, setRunning] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState<Record<string, Note>>({});
   const [busy, setBusy] = useState("");
@@ -24,18 +29,10 @@ export function ShowDetail({ id }: { id: string }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [deleteFiles, setDeleteFiles] = useState(false);
 
-  // Whether the newest season was opened yet: only on the first load, so a
-  // season you close stays closed when the page refreshes every 5 seconds.
-  const opened = useRef(false);
+  // Every season starts closed.
   const load = useCallback(() => {
     api.get<Data>(`/api/shows/${id}`)
-      .then((d) => {
-        setData(d);
-        if (!opened.current && d.episodes.length) {
-          opened.current = true;
-          setOpen(new Set([Math.max(...d.episodes.map((e) => e.season))]));
-        }
-      })
+      .then(setData)
       .catch((err) => setError(errorText(err)));
   }, [id]);
 
@@ -46,6 +43,12 @@ export function ShowDetail({ id }: { id: string }) {
     return () => window.clearInterval(timer);
   }, [load]);
 
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), toast.ok ? 5_000 : 8_000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   const seasons = useMemo(() => {
     const by = new Map<number, Episode[]>();
     for (const e of data?.episodes ?? []) by.set(e.season, [...(by.get(e.season) ?? []), e]);
@@ -55,15 +58,16 @@ export function ShowDetail({ id }: { id: string }) {
   if (error && !data) return <p className="error">{error}</p>;
   if (!data) return <p className="muted">Loading…</p>;
   const { show, folder } = data;
+  // Busy: started here, or still running on the server after a reload.
+  const searching = new Set([...running, ...(data.searching ?? []).map((t) => `${t.season}-${t.episode}`)]);
 
   async function act(name: string, run: () => Promise<Message | unknown>) {
     setBusy(name);
-    setMessage(null);
     try {
       const r = await run();
-      if (r && typeof r === "object" && "message" in r) setMessage({ ok: true, text: String((r as Message).message) });
+      if (r && typeof r === "object" && "message" in r) setToast({ ok: true, text: String((r as Message).message) });
     } catch (err) {
-      setMessage({ ok: false, text: errorText(err) });
+      setToast({ ok: false, text: errorText(err) });
     } finally {
       setBusy("");
       load();
@@ -71,7 +75,7 @@ export function ShowDetail({ id }: { id: string }) {
   }
 
   // search runs one search without blocking the others. Its result shows
-  // next to its own button (an episode) or under Status (season, all).
+  // in its episode's row, or as a toast for a season or the whole show.
   async function search(season = 0, episode = 0) {
     const key = `${season}-${episode}`;
     setRunning((r) => new Set(r).add(key));
@@ -84,7 +88,8 @@ export function ShowDetail({ id }: { id: string }) {
       note = { ok: false, text: errorText(err) };
     }
     setRunning((r) => { const c = new Set(r); c.delete(key); return c; });
-    setNotes((n) => ({ ...n, [key]: note }));
+    if (episode) setNotes((n) => ({ ...n, [key]: note }));
+    else setToast(note);
     load();
   }
   // downloadSeason follows every episode in the season first: asking for
@@ -94,7 +99,7 @@ export function ShowDetail({ id }: { id: string }) {
     try {
       await api.post(`/api/shows/${id}/monitor`, { season, episode: 0, monitored: true });
     } catch (err) {
-      setNotes((n) => ({ ...n, [`${season}-0`]: { ok: false, text: errorText(err) } }));
+      setToast({ ok: false, text: errorText(err) });
       return;
     }
     await search(season, 0);
@@ -110,7 +115,7 @@ export function ShowDetail({ id }: { id: string }) {
       await api.del(`/api/shows/${id}`, { deleteFiles });
       navigate("/shows");
     } catch (err) {
-      setMessage({ ok: false, text: errorText(err) });
+      setToast({ ok: false, text: errorText(err) });
       setBusy("");
     }
   }
@@ -121,65 +126,64 @@ export function ShowDetail({ id }: { id: string }) {
         <a className="button" href="/shows" onClick={onLinkClick}>← Shows</a>
       </header>
 
-      <section className="movie-head">
-        <div className="movie-poster"><Poster path={show.posterPath} title={show.title} width={342} /></div>
-        <div className="movie-info">
-          <h1>{show.title} <span className="muted">{show.year || ""}</span></h1>
+      {/* Same grid as the movie page (see .movie-layout in app.css). */}
+      <section className="movie-layout">
+        <h1 className="ml-title">{show.title} <span className="muted">{show.year || ""}</span></h1>
+        <div className="movie-poster ml-poster"><Poster path={show.posterPath} title={show.title} width={342} /></div>
+        <div className="ml-facts">
           <p className="muted small">
             {show.status ? `${show.status} · ` : ""}
             <a href={`https://www.themoviedb.org/tv/${show.tmdbId}`} target="_blank" rel="noreferrer">TMDB</a>
             {show.tvmazeId ? <> · <a href={`https://www.tvmaze.com/shows/${show.tvmazeId}`} target="_blank" rel="noreferrer">TVmaze</a></> : null}
           </p>
-          {show.overview && <p className="overview">{show.overview}</p>}
+        </div>
+        {show.overview && <p className="overview ml-overview">{show.overview}</p>}
+        <div className="ml-actions">
           <div className="button-row">
-            <button type="button" className="button primary" onClick={() => search()} disabled={running.has("0-0")}>
-              {running.has("0-0") ? "Searching…" : "Search missing"}
-            </button>
-            <button type="button" className="button" disabled={busy === "refresh"}
-              onClick={() => act("refresh", () => api.post<Message>(`/api/shows/${id}/refresh`))}>
-              {busy === "refresh" ? "Updating…" : "Update episode list"}
+            <button type="button" className="button primary" onClick={() => search()} disabled={searching.has("0-0")}
+              title="Finds and downloads every followed episode that has aired and isn't downloaded yet">
+              {searching.has("0-0") ? "Searching…" : "Download missing"}
             </button>
           </div>
-          {message && <p className={message.ok ? "ok small" : "error small"} role="status">{message.text}</p>}
-          {notes["0-0"] && <p className={notes["0-0"].ok ? "ok small" : "error small"} role="status">{notes["0-0"].text}</p>}
           {show.lastSearch && <p className="muted small">Last search {ago(show.lastSearch.at).toLowerCase()}: {show.lastSearch.message}</p>}
           {show.refreshError && <p className="error small">Episode list: {show.refreshError}</p>}
-          <p className="muted small">Files go in <code>{folder}</code>. Episode list updated {ago(show.refreshedAt).toLowerCase()}.</p>
+          <p className="muted small">
+            Episode list from TVmaze, updated {ago(show.refreshedAt).toLowerCase()}.{" "}
+            <button type="button" className="link-button small" disabled={busy === "refresh"}
+              onClick={() => act("refresh", () => api.post<Message>(`/api/shows/${id}/refresh`))}>
+              {busy === "refresh" ? "Refreshing…" : "Refresh episode list"}
+            </button>
+          </p>
+          <p className="muted small">Files go in <code>{folder}</code>.</p>
         </div>
       </section>
-
 
       {seasons.map(([season, eps]) => {
         const have = eps.filter((e) => e.file).length;
         const seasonDownloads = show.downloads.filter((d) => d.season === season);
         const packs = seasonDownloads.filter((d) => !d.episode);
         const cancelled = (text: string, ok: boolean) => {
-          setMessage({ text: ok ? `${text} Those episodes are no longer followed.` : text, ok });
+          setToast({ text: ok ? `${text} Those episodes are no longer followed.` : text, ok });
           load();
         };
         return (
           <section key={season} className="card season">
             <div className="season-head">
               <button type="button" className="season-title" onClick={() => toggle(season)} aria-expanded={open.has(season)}>
-                <strong>Season {season}</strong>
-                <span className="muted small">
-                  {have}/{eps.length}{seasonDownloads.length ? ` · ${seasonDownloads.length} downloading` : ""}
-                </span>
+                <span><strong>Season {season}</strong> <span className="muted small">{have}/{eps.length}</span></span>
               </button>
               <div className="season-buttons">
-                <button type="button" className="button small-button" onClick={() => downloadSeason(season)} disabled={running.has(`${season}-0`)}
+                <button type="button" className="button small-button" onClick={() => downloadSeason(season)} disabled={searching.has(`${season}-0`)}
                   title="Follows every episode, then sends the best season pack, or else each episode you don't have yet">
-                  {running.has(`${season}-0`) ? "Searching…" : "Download Season"}
+                  {searching.has(`${season}-0`) ? "Searching…" : "Download Season"}
                 </button>
               </div>
               <button type="button" className="season-caret" onClick={() => toggle(season)} aria-expanded={open.has(season)}
                 aria-label={`${open.has(season) ? "Hide" : "Show"} season ${season} episodes`}>
-                {open.has(season) ? "▾" : "▸"}
+                <ChevronIcon />
               </button>
+              {seasonDownloads.length > 0 && <span className="season-sub muted small">{seasonDownloads.length} downloading</span>}
             </div>
-            {notes[`${season}-0`] && (
-              <p className={notes[`${season}-0`].ok ? "ok small" : "error small"} role="status">{notes[`${season}-0`].text}</p>
-            )}
             {open.has(season) && (
               <>
                 {packs.map((d) => (
@@ -197,7 +201,7 @@ export function ShowDetail({ id }: { id: string }) {
                 </label>
                 <ul className="episodes">
                   {eps.map((e) => (
-                    <EpisodeRow key={e.number} e={e} busy={running.has(`${e.season}-${e.number}`)}
+                    <EpisodeRow key={e.number} e={e} busy={searching.has(`${e.season}-${e.number}`)}
                       show={show.tmdbId} onCancelled={cancelled}
                       download={seasonDownloads.find((d) => d.episode === e.number)} inPack={packs.length > 0}
                       note={notes[`${e.season}-${e.number}`]}
@@ -219,24 +223,27 @@ export function ShowDetail({ id }: { id: string }) {
         </select>
       </section>
 
-      <section className="card section">
-        <h2>Remove</h2>
+      <div className="show-remove">
         {!confirmRemove ? (
-          <div><button type="button" className="button danger" onClick={() => setConfirmRemove(true)}>Remove show…</button></div>
+          <button type="button" className="button danger" onClick={() => setConfirmRemove(true)}>Remove Show</button>
         ) : (
-          <>
+          <div className="remove-confirm">
             <label className="check">
               <input type="checkbox" checked={deleteFiles} onChange={(e) => setDeleteFiles(e.target.checked)} />
-              Also delete <code>{folder}</code> from the TV folder
+              <span>Also delete <code>{folder}</code> from the TV folder</span>
             </label>
             <p className="muted small">Its downloads still in progress are cancelled and deleted from qBittorrent. Finished ones are left there, so they can keep seeding.</p>
             <div className="button-row">
               <button type="button" className="button" onClick={() => setConfirmRemove(false)}>Keep it</button>
               <button type="button" className="button danger" onClick={remove} disabled={busy === "remove"}>Remove</button>
             </div>
-          </>
+          </div>
         )}
-      </section>
+      </div>
+
+      {toast && (
+        <div className={toast.ok ? "toast" : "toast toast-error"} role="status" onClick={() => setToast(null)}>{toast.text}</div>
+      )}
     </>
   );
 }

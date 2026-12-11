@@ -34,6 +34,13 @@ export const ShowsIcon = (p: Props) => (
   </Icon>
 );
 
+// The arrow that opens and closes a season (app.css turns it when open).
+export const ChevronIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+);
+
 // The magnifying glass on the Movies and Shows pages (find something to add).
 export const SearchIcon = (p: Props) => (
   <Icon {...p}>

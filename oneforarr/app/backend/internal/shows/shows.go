@@ -40,8 +40,28 @@ type Service struct {
 	// OnImport, when set, is called after files are put in the library.
 	OnImport func()
 
-	busy   sync.Map   // "id:S01E02", "id:season 1" or "id:all" → a search is running
+	busy   sync.Map   // searchKey, or "auto:" + title for a scheduled search → a search is running
 	grabMu sync.Mutex // one grab at a time (see Grab)
+}
+
+// searchKey marks a running search for a show. A zero target means every
+// missing episode (Download missing).
+type searchKey struct {
+	show   int
+	target Target
+}
+
+// Searching lists the searches running for a show, so its page can show
+// them as busy after a reload.
+func (s *Service) Searching(id int) []Target {
+	out := []Target{}
+	s.busy.Range(func(k, _ any) bool {
+		if k, ok := k.(searchKey); ok && k.show == id {
+			out = append(out, k.target)
+		}
+		return true
+	})
+	return out
 }
 
 // New returns the shows service.

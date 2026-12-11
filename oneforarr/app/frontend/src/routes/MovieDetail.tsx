@@ -136,7 +136,7 @@ export function MovieDetail({ id }: { id: string }) {
                   <>
                     <label className="check">
                       <input type="checkbox" checked={deleteFiles} onChange={(e) => setDeleteFiles(e.target.checked)} />
-                      Also delete <code>{folder}</code> from the movies folder
+                      <span>Also delete <code>{folder}</code> from the movies folder</span>
                     </label>
                     <p className="muted small">The download in qBittorrent is left alone, so it can keep seeding.</p>
                   </>

@@ -298,10 +298,7 @@ select {
 .lookup-add .lookup-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
 .lookup-add .lookup-action { align-self: end; justify-self: end; }
 
-.movie-head { display: flex; gap: 16px; margin-bottom: 24px; align-items: flex-start; }
 .movie-poster { width: 110px; flex: none; }
-.movie-info { min-width: 0; display: grid; gap: 12px; justify-items: start; }
-.movie-info h1 { font-size: 1.4rem; }
 .release-date { font-weight: 600; }
 .overview { margin: 0; line-height: 1.5; }
 .path { overflow-wrap: anywhere; }
@@ -315,31 +312,46 @@ select {
 @media (min-width: 768px) {
   .poster-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 30px 20px; }
   .movie-poster { width: 200px; }
-  .movie-info h1 { font-size: 1.8rem; }
   .lookup-poster { width: 92px; }
 }
 
 /* ---- Shows ---- */
 
 .season { margin-bottom: 14px; display: grid; gap: 12px; }
-.season-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Season header.
+   Phone:  title and arrow on the first line; "N downloading" and the
+           buttons on the second.
+   Wider:  title, buttons, arrow on one line; "N downloading" below. */
+.season-head {
+  display: grid; align-items: center; gap: 14px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title caret" "sub buttons";
+}
 .season-title {
-  flex: 1 1 auto; display: flex; align-items: baseline; gap: 8px; min-height: 48px;
+  grid-area: title; display: flex; align-items: center; min-height: 44px;
   background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
 }
-.season-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.season-sub { grid-area: sub; }
+.season-buttons { grid-area: buttons; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .small-button { min-height: 36px; padding: 6px 10px; font-size: 0.85rem; }
-/* The arrow: big, and kept 20px clear of the buttons so a tap can't miss. */
+/* The arrow: the same height as the title line so both sit on one centre
+   line, with the chevron at the right edge, level with the buttons below. */
 .season-caret {
-  flex: none; width: 52px; height: 52px; margin-left: 20px;
-  display: grid; place-items: center; border-radius: 10px;
-  background: none; border: 0; color: inherit; font-size: 1.7rem; line-height: 1; cursor: pointer;
+  grid-area: caret; justify-self: end; width: 44px; height: 44px; padding: 0;
+  display: grid; place-items: center end; border-radius: 10px;
+  background: none; border: 0; color: inherit; cursor: pointer;
 }
-.season-caret:hover { background: var(--line); }
-@media (max-width: 767px) {
-  /* Phone: title and arrow on the first line, buttons right-aligned below. */
-  .season-caret { order: 2; }
-  .season-buttons { order: 3; flex-basis: 100%; }
+/* The chevron is drawn inset in its icon box; pull it out so its tip lines
+   up with the button edge below. */
+.season-caret svg { margin-right: -5px; transition: transform 0.15s; }
+.season-caret[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (min-width: 768px) {
+  /* Kept 20px clear of the buttons so a tap can't miss. */
+  .season-head {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "title buttons caret" "sub sub sub";
+  }
+  .season-caret { margin-left: 20px; }
 }
 .follow-all { cursor: pointer; font-weight: 600; border-top: 0; }
 .episodes { list-style: none; margin: 0; padding: 0; }
@@ -443,17 +455,11 @@ select {
 .pack-row .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pack-row + .follow-all { border-top: 1px solid var(--line); }
 
-/* Movie page: Remove sits at the bottom right of the title and description. */
-/* The title column is as tall as the poster, so Remove/Cancel can sit at
-   its bottom right, level with the bottom of the poster. */
-.movie-head { align-items: stretch; }
-.movie-info { width: 100%; display: flex; flex-direction: column; align-items: flex-start; }
-.remove-corner { margin-top: auto; padding-top: 16px; align-self: flex-end; display: grid; justify-items: end; gap: 8px; }
+.remove-corner { display: grid; justify-items: end; gap: 8px; }
 .remove-confirm { display: grid; gap: 8px; justify-items: end; text-align: right; }
 .download-block { display: grid; gap: 8px; }
 .quality-change { display: grid; gap: 6px; max-width: 360px; }
 .section > .button-row { align-items: center; }
-.movie-head > .movie-poster { align-self: flex-start; }
 
 /* Movie page layout.
    Phone:  title across the top; poster with the facts beside it;
@@ -476,7 +482,33 @@ select {
 .ml-facts { grid-area: facts; display: grid; gap: 10px; justify-items: start; align-content: start; }
 .ml-facts p { margin: 0; }
 .ml-overview { grid-area: overview; }
-.movie-layout > .remove-corner { grid-area: remove; margin-top: 0; padding-top: 0; justify-self: end; align-self: end; }
+.movie-layout > .remove-corner { grid-area: remove; justify-self: end; align-self: end; }
+/* The show page puts its buttons and notes where the movie page has Remove. */
+/* minmax(0, 1fr) and overflow-wrap keep a long folder or release name
+   from widening the page. */
+.ml-actions { grid-area: remove; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.ml-actions > .button-row { justify-self: end; }
+.ml-actions p { margin: 0; overflow-wrap: anywhere; }
+
+/* Remove Show under the Quality card, on the right, 40px below it (double
+   the usual gap; it overlaps the card's 20px bottom margin). */
+.show-remove { display: grid; justify-content: end; margin-top: 40px; }
+.show-remove p { margin: 0; }
+
+/* A short message at the bottom of the screen (above the tab bar on
+   phones); it goes away on its own or when tapped. */
+.toast {
+  position: fixed; z-index: 20; left: 16px; right: 16px;
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 12px);
+  max-width: 480px; margin: 0 auto; padding: 12px 16px;
+  background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid var(--ok);
+  border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  overflow-wrap: anywhere; cursor: pointer;
+}
+.toast-error { border-left-color: var(--error); }
+@media (min-width: 768px) {
+  .toast { bottom: 24px; left: 236px; } /* clear of the 220px side bar */
+}
 @media (min-width: 768px) {
   .movie-layout {
     grid-template-columns: 200px minmax(0, 1fr);
@@ -501,5 +533,6 @@ select {
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   .button { transition: none; }
+  .season-caret svg { transition: none; }
   .button:active:not(:disabled) { transform: none; }
 }
