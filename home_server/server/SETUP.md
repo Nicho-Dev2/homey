@@ -158,11 +158,11 @@ In the **Shortcuts** app:
 
 **What "on" does:** checks that the media drive (`MEDIA_DRIVE` in `server.conf`)
 is connected, and stops with a notification if it isn't. Then it starts Docker and
-the download stack, the upscaler and Jellyfin, keeps the Mac awake while it's
-on the charger, and keeps the media drive from spinning down.
+the download stack, the upscaler and Jellyfin. (Keeping the Mac and the drive
+awake is left to System Settings → Energy.)
 
 **What "off" does:** if someone is watching, or a recording is running or starts
-within 2 hours, it asks first. Then it stops everything and lets the Mac sleep.
+within 2 hours, it asks first. Then it stops everything.
 Downloads pause and resume the next time you turn the server on.
 
 After a restart, click **Server On** once. The upscaler's log is

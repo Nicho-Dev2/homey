@@ -70,8 +70,9 @@ type Service struct {
 }
 
 // cacheVersion changes when the saved lists gain something new (v2: release
-// dates), so lists saved before are fetched again.
-const cacheVersion = 2
+// dates; v3: trending movies only once out on digital or disc), so lists
+// saved before are fetched again.
+const cacheVersion = 3
 
 type cached struct {
 	Version  int       `json:"version"`
@@ -136,7 +137,8 @@ func (s *Service) Page(ctx context.Context, refresh bool) (Page, error) {
 }
 
 // filter drops titles already downloaded (a movie with its file, a show
-// with any episode file) and movies not released yet, and marks the ones
+// with any episode file) and movies not released yet (in theaters, or on
+// digital/disc for rows that ask for it), and marks the ones
 // added but not downloaded.
 func filter(rows []Row, d store.Data, now time.Time) []PageRow {
 	today := now.Format("2006-01-02")
@@ -163,7 +165,7 @@ func filter(rows []Row, d store.Data, now time.Time) []PageRow {
 		pr := PageRow{ID: r.ID, Title: r.Title, LogoPath: r.LogoPath, Items: []Item{}}
 		for _, it := range r.Items {
 			k := it.Kind + ":" + strconv.Itoa(it.TMDBID)
-			unreleased := it.Kind == "movie" && it.ReleaseDate > today // dates compare as text
+			unreleased := it.Kind == "movie" && (it.ReleaseDate > today || it.HomeRelease > today) // dates compare as text
 			if !have[k] && !unreleased {
 				pr.Items = append(pr.Items, Item{Title: it, InApp: added[k]})
 			}
@@ -179,6 +181,8 @@ func filter(rows []Row, d store.Data, now time.Time) []PageRow {
 type list struct {
 	kind, path string
 	query      url.Values
+	pages      int  // pages to read (0 means 1)
+	home       bool // keep only movies already out on digital or disc
 }
 
 // plan is a row before it's fetched: its lists are mixed together.
@@ -210,9 +214,7 @@ func (s *Service) build(ctx context.Context, tmdb *metadata.TMDB, region string)
 			defer wg.Done()
 			var lists [][]metadata.Title
 			for _, l := range p.lists {
-				limit <- struct{}{}
-				items, err := tmdb.List(ctx, l.kind, l.path, cloneValues(l.query))
-				<-limit
+				items, err := fetch(ctx, tmdb, l, region, limit)
 				if err != nil {
 					problems[i] = fmt.Sprintf("%s: %v", p.Title, err)
 					continue
@@ -241,15 +243,64 @@ func (s *Service) build(ctx context.Context, tmdb *metadata.TMDB, region string)
 	return outRows, outProblems, nil
 }
 
+// fetch reads one list. For a home list it also asks TMDB for each movie's
+// digital/disc date and keeps only movies that have one (trending movies
+// are mostly still in theaters).
+func fetch(ctx context.Context, tmdb *metadata.TMDB, l list, region string, limit chan struct{}) ([]metadata.Title, error) {
+	var all []metadata.Title
+	for page := 1; page <= max(l.pages, 1); page++ {
+		q := cloneValues(l.query)
+		if page > 1 {
+			q.Set("page", strconv.Itoa(page))
+		}
+		limit <- struct{}{}
+		items, err := tmdb.List(ctx, l.kind, l.path, q)
+		<-limit
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, items...)
+	}
+	if !l.home {
+		return all, nil
+	}
+	dates := make([]string, len(all))
+	errs := make([]error, len(all))
+	var wg sync.WaitGroup
+	for i, it := range all {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			limit <- struct{}{}
+			dates[i], errs[i] = tmdb.HomeRelease(ctx, it.TMDBID, region)
+			<-limit
+		}()
+	}
+	wg.Wait()
+	var kept []metadata.Title
+	for i, it := range all {
+		if dates[i] != "" {
+			it.HomeRelease = dates[i]
+			kept = append(kept, it)
+		}
+	}
+	if len(kept) == 0 {
+		if err := errors.Join(errs...); err != nil {
+			return nil, err
+		}
+	}
+	return kept, nil
+}
+
 // Plans lists the rows: trending first, then "New on" and "Popular on"
 // for each streaming service.
 func Plans(region string, providers []metadata.Provider, now time.Time) []plan {
 	today := now.Format("2006-01-02")
 	plans := []plan{
 		{Row: Row{ID: "trending-movies", Title: "Trending movies this week"},
-			lists: []list{{"movie", "/trending/movie/week", nil}}},
+			lists: []list{{kind: "movie", path: "/trending/movie/week", pages: 2, home: true}}},
 		{Row: Row{ID: "trending-shows", Title: "Trending shows this week"},
-			lists: []list{{"show", "/trending/tv/week", nil}}},
+			lists: []list{{kind: "show", path: "/trending/tv/week"}}},
 	}
 	for _, p := range providers {
 		on := func(extra url.Values) url.Values {
@@ -266,14 +317,14 @@ func Plans(region string, providers []metadata.Provider, now time.Time) []plan {
 		id := strconv.Itoa(p.ID)
 		plans = append(plans,
 			plan{Row: Row{ID: "new-" + id, Title: "New on " + p.Name, LogoPath: p.LogoPath}, lists: []list{
-				{"movie", "/discover/movie", on(url.Values{"sort_by": {"primary_release_date.desc"},
+				{kind: "movie", path: "/discover/movie", query: on(url.Values{"sort_by": {"primary_release_date.desc"},
 					"primary_release_date.lte": {today}, "vote_count.gte": {"20"}})},
-				{"show", "/discover/tv", on(url.Values{"sort_by": {"first_air_date.desc"},
+				{kind: "show", path: "/discover/tv", query: on(url.Values{"sort_by": {"first_air_date.desc"},
 					"first_air_date.lte": {today}, "vote_count.gte": {"10"}})},
 			}},
 			plan{Row: Row{ID: "popular-" + id, Title: "Popular on " + p.Name, LogoPath: p.LogoPath}, lists: []list{
-				{"movie", "/discover/movie", on(url.Values{"sort_by": {"popularity.desc"}})},
-				{"show", "/discover/tv", on(url.Values{"sort_by": {"popularity.desc"}})},
+				{kind: "movie", path: "/discover/movie", query: on(url.Values{"sort_by": {"popularity.desc"}})},
+				{kind: "show", path: "/discover/tv", query: on(url.Values{"sort_by": {"popularity.desc"}})},
 			}},
 		)
 	}

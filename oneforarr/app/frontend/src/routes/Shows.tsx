@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { errorText } from "../components/Form";
+import { SearchIcon } from "../components/Icons";
 import { Badge, Poster, type Status } from "../components/MovieBits";
 import { api, type ShowSummary } from "../lib/api";
 import { onLinkClick } from "../lib/router";
@@ -37,10 +38,10 @@ export function Shows() {
     <>
       <header className="page-head">
         <h1>Shows</h1>
-        <div className="button-row">
-          <a className="button" href="/library" onClick={onLinkClick}>Scan folders</a>
-          <a className="button primary" href="/shows/add" onClick={onLinkClick}>Add</a>
-        </div>
+        <a className="button primary icon-button" href="/shows/add" onClick={onLinkClick}
+          aria-label="Find a show to add" title="Find a show to add">
+          <SearchIcon />
+        </a>
       </header>
 
       {error && <p className="error" role="alert">{error}</p>}

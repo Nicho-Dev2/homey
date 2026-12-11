@@ -2,6 +2,7 @@
 // /settings). No library needed for a handful of pages.
 
 import { useEffect, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 
 const changed = "oneforarr:navigate";
 
@@ -23,9 +24,17 @@ export function usePath(): string {
 // navigate goes to another page without reloading.
 export function navigate(to: string) {
   if (to === window.location.pathname + window.location.search) return;
-  window.history.pushState(null, "", to);
-  window.dispatchEvent(new Event(changed));
-  window.scrollTo(0, 0);
+  const go = () => {
+    window.history.pushState(null, "", to);
+    // flushSync draws the new page right away, so the browser can fade
+    // from the old picture to the new one.
+    flushSync(() => window.dispatchEvent(new Event(changed)));
+    window.scrollTo(0, 0);
+  };
+  // A short fade between pages, using the browser's built-in View
+  // Transitions (no library). Browsers without it just switch instantly.
+  if (document.startViewTransition) document.startViewTransition(go);
+  else go();
 }
 
 // onLinkClick lets <a href> links navigate in place, while still allowing

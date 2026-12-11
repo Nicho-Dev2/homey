@@ -514,6 +514,17 @@ def stop_process(proc):
             proc.kill()
     except ProcessLookupError:
         pass
+    except PermissionError:
+        # macOS refuses killpg while the group's leader has exited but not yet been
+        # collected: collect it, then stop any helpers still left in the group.
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+        return
     proc.wait()
 
 

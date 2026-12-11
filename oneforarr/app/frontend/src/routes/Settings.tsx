@@ -5,6 +5,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Section, TestRow, TextField, errorText, type Status } from "../components/Form";
 import { api, type Message, type Preset, type SettingsChange, type SettingsView } from "../lib/api";
+import { onLinkClick } from "../lib/router";
 
 function toChange(v: SettingsView): SettingsChange {
   return {
@@ -112,6 +113,12 @@ export function Settings() {
         </div>
       </Section>
 
+      <Section title="Indexers" hint="The sites and feeds the app searches for releases. Add, change or turn them off here.">
+        <div className="button-row">
+          <a className="button" href="/indexers" onClick={onLinkClick}>Manage indexers</a>
+        </div>
+      </Section>
+
       <Section title="Movie and show details" hint="Titles, posters and descriptions come from TMDB. Episode lists come from TVmaze, which needs no key.">
         <TextField label="TMDB API key or read access token" type="password" value={form.metadata.tmdbKey}
           onChange={(v) => set("metadata", "tmdbKey", v)} autoComplete="off"
@@ -180,6 +187,12 @@ export function Settings() {
         <NumberField label="Keep this much free on the drive (GB)" value={form.folders.minFreeGB} step={10}
           onChange={(v) => set("folders", "minFreeGB", v)}
           help={`Nothing is sent to qBittorrent when it would leave less than this free. 0 turns the limit off.${saved.freeGB >= 0 ? ` Free now: ${saved.freeGB} GB.` : ""}`} />
+        <p className="muted small">
+          Added files by hand, or renamed or deleted some? Scan the Movies and Shows folders so the app catches up.
+        </p>
+        <div className="button-row">
+          <a className="button" href="/library" onClick={onLinkClick}>Scan folders</a>
+        </div>
       </Section>
 
       <Section title="Path mapping" hint="qBittorrent reports file paths as it sees them. If this app sees the same drive under another path, say so here. In Docker both are /data.">

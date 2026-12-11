@@ -44,14 +44,3 @@ export function released(day?: string): boolean {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   return day <= today;
 }
-
-const groups: Record<number, string> = {
-  1000: "Console", 2000: "Movies", 3000: "Audio", 4000: "PC", 5000: "TV",
-  6000: "XXX", 7000: "Books", 8000: "Other",
-};
-
-// categoryLabel names the main group of the first category: 2040 → "Movies".
-export function categoryLabel(cats: number[]): string {
-  if (!cats.length) return "";
-  return groups[Math.floor(cats[0] / 1000) * 1000] ?? "";
-}

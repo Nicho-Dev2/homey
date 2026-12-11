@@ -3,13 +3,12 @@
 
 import type { ReactNode } from "react";
 import { onLinkClick } from "../lib/router";
-import { ActivityIcon, DiscoverIcon, IndexersIcon, MoviesIcon, SettingsIcon, ShowsIcon } from "./Icons";
+import { ActivityIcon, DiscoverIcon, MoviesIcon, SettingsIcon, ShowsIcon } from "./Icons";
 
 export const pages = [
   { path: "/discover", label: "Discover", Icon: DiscoverIcon },
   { path: "/movies", label: "Movies", Icon: MoviesIcon },
   { path: "/shows", label: "Shows", Icon: ShowsIcon },
-  { path: "/indexers", label: "Indexers", Icon: IndexersIcon },
   { path: "/activity", label: "Activity", Icon: ActivityIcon },
   { path: "/settings", label: "Settings", Icon: SettingsIcon },
 ];
@@ -22,8 +21,10 @@ type Props = {
 };
 
 export function Layout({ path, username, onSignOut, children }: Props) {
+  // Library and Indexers are opened from Settings, so Settings stays lit there.
+  const current = path.startsWith("/library") || path.startsWith("/indexers") ? "/settings" : path;
   const nav = pages.map(({ path: to, label, Icon }) => (
-    <a key={to} href={to} onClick={onLinkClick} className="nav-link" aria-current={path.startsWith(to) ? "page" : undefined}>
+    <a key={to} href={to} onClick={onLinkClick} className="nav-link" aria-current={current.startsWith(to) ? "page" : undefined}>
       <Icon />
       <span>{label}</span>
     </a>

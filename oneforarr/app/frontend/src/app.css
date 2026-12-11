@@ -25,7 +25,7 @@ body { margin: 0; min-height: 100dvh; line-height: 1.45; }
 a { color: var(--accent); }
 h1 { font-size: 1.6rem; margin: 0; }
 h2 { font-size: 1.1rem; margin: 0 0 4px; }
-p { margin: 0 0 8px; }
+p { margin: 0 0 12px; }
 
 .muted { color: var(--muted); }
 .small { font-size: 0.875rem; }
@@ -39,7 +39,9 @@ p { margin: 0 0 8px; }
 .sidebar { display: none; }
 
 .content {
-  padding: 20px 16px calc(var(--tabbar-height) + 24px + env(safe-area-inset-bottom));
+  /* On a phone the page can reach up behind the clock and battery; keep the
+     first line of text below them. */
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(var(--tabbar-height) + 24px + env(safe-area-inset-bottom));
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
   max-width: 900px;
@@ -73,7 +75,7 @@ p { margin: 0 0 8px; }
 
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; }
 
-.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
 
 /* ---- Cards, forms, buttons ---- */
 
@@ -83,11 +85,11 @@ p { margin: 0 0 8px; }
   border-radius: var(--radius);
   padding: 16px;
 }
-.section { margin-bottom: 16px; display: grid; gap: 12px; }
+.section { margin-bottom: 20px; display: grid; gap: 16px; }
 .section > h2 + p { margin-top: -8px; }
 .empty { text-align: center; padding: 40px 16px; }
 
-.field { display: grid; gap: 6px; }
+.field { display: grid; gap: 8px; }
 .field > span { font-weight: 600; font-size: 0.9rem; }
 .field small { font-size: 0.8rem; }
 input {
@@ -116,6 +118,11 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-colo
 .button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .button:disabled { opacity: 0.6; cursor: default; }
 .button.wide { width: 100%; }
+/* A gentle press on tap or click. */
+.button { transition: background-color 0.15s, border-color 0.15s, transform 0.1s; }
+.button:active:not(:disabled) { transform: scale(0.96); }
+/* A square button holding only an icon, e.g. the magnifying glass on Movies and Shows. */
+.button.icon-button { width: 44px; padding: 0; flex: none; }
 .link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
 
 .test-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -174,7 +181,7 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-colo
   .save-bar { bottom: 16px; }
 }
 
-/* ---- Lists, switches, selects (Indexers, Search) ---- */
+/* ---- Lists, switches, selects ---- */
 
 code { font-size: 0.85em; background: var(--panel-2); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
 select {
@@ -191,8 +198,8 @@ select {
 .button.danger { color: var(--error); border-color: rgba(255, 122, 122, 0.4); margin-right: auto; }
 .head-actions { display: flex; gap: 8px; }
 
-.list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
-.list-title { margin: 20px 0 8px; }
+.list { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 12px; }
+.list-title { margin: 28px 0 12px; }
 .row-card { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
 .row-main {
   flex: 1;
@@ -229,25 +236,21 @@ select {
 
 .filter-bar { display: grid; gap: 4px; margin-bottom: 8px; }
 
-/* ---- Search ---- */
+/* ---- Search boxes (Add movie, Add show, Discover) and release lists ---- */
 
 .search-form { display: grid; gap: 10px; margin-bottom: 16px; }
-.search-controls { display: flex; gap: 10px; }
-.search-controls select { flex: 1; }
-.results-head { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
-.result { display: grid; gap: 8px; }
+.result { display: grid; gap: 10px; }
 .result-title { font-weight: 600; overflow-wrap: anywhere; }
 .result-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 @media (min-width: 768px) {
   .search-form { grid-template-columns: 1fr auto; }
-  .search-controls select { flex: none; width: 160px; }
 }
 
 /* ---- Movies ---- */
 
-.chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 2px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 2px; }
 .chip {
   flex: none; min-height: 36px; padding: 6px 14px; border-radius: 18px; font: inherit; font-size: 0.9rem;
   color: var(--text); background: var(--panel); border: 1px solid var(--line); cursor: pointer;
@@ -256,10 +259,10 @@ select {
 
 .poster-grid {
   list-style: none; margin: 0; padding: 0;
-  display: grid; gap: 14px 12px;
+  display: grid; gap: 22px 14px;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
 }
-.poster-card { position: relative; display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.poster-card { position: relative; display: grid; gap: 6px; color: inherit; text-decoration: none; }
 .poster {
   width: 100%; aspect-ratio: 2 / 3; object-fit: cover; display: block;
   border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line);
@@ -285,24 +288,32 @@ select {
 .lookup-poster { width: 72px; flex: none; }
 .lookup-body { flex: 1; min-width: 0; display: grid; gap: 6px; justify-items: start; }
 .clamp { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; margin: 0; }
-.add-options { display: grid; gap: 8px; width: 100%; }
+.add-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
+.add-options select { width: 100%; }
 
-.movie-head { display: flex; gap: 16px; margin-bottom: 16px; align-items: flex-start; }
+/* Add movie / Add show results: the card is as tall as the poster, and the
+   Add (or In library) button sits in its bottom right corner. minmax(0, 1fr)
+   keeps a wide quality list from pushing the card off the screen. */
+.lookup-add { align-items: stretch; }
+.lookup-add .lookup-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+.lookup-add .lookup-action { align-self: end; justify-self: end; }
+
+.movie-head { display: flex; gap: 16px; margin-bottom: 24px; align-items: flex-start; }
 .movie-poster { width: 110px; flex: none; }
-.movie-info { min-width: 0; display: grid; gap: 8px; justify-items: start; }
+.movie-info { min-width: 0; display: grid; gap: 12px; justify-items: start; }
 .movie-info h1 { font-size: 1.4rem; }
 .release-date { font-weight: 600; }
 .overview { margin: 0; line-height: 1.5; }
 .path { overflow-wrap: anywhere; }
-.button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .rejected .result { opacity: 0.85; }
 
 .activity { display: flex; gap: 12px; color: inherit; text-decoration: none; }
 .activity-poster { width: 56px; flex: none; }
-.activity-body { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.activity-body { flex: 1; min-width: 0; display: grid; gap: 8px; }
 
 @media (min-width: 768px) {
-  .poster-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 16px; }
+  .poster-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 30px 20px; }
   .movie-poster { width: 200px; }
   .movie-info h1 { font-size: 1.8rem; }
   .lookup-poster { width: 92px; }
@@ -310,7 +321,7 @@ select {
 
 /* ---- Shows ---- */
 
-.season { margin-bottom: 10px; display: grid; gap: 10px; }
+.season { margin-bottom: 14px; display: grid; gap: 12px; }
 .season-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .season-title {
   flex: 1 1 auto; display: flex; align-items: baseline; gap: 8px; min-height: 48px;
@@ -355,8 +366,8 @@ select {
 
 /* ---- Discover ---- */
 
-.shelf { margin-bottom: 22px; }
-.shelf-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.shelf { margin-bottom: 32px; }
+.shelf-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .shelf-logo { width: 24px; height: 24px; border-radius: 6px; }
 .shelf-row {
   list-style: none; margin: 0 -16px; padding: 0 16px 4px;
@@ -370,6 +381,9 @@ select {
 }
 .shelf-card .badge { position: absolute; top: 6px; right: 6px; }
 .shelf-card .poster-title { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* In a poster grid (Discover search), let long one-line titles shrink with
+   "…" instead of widening their column past the screen. */
+.poster-grid > li { min-width: 0; }
 @media (min-width: 768px) {
   .shelf-row { margin: 0; padding: 0 0 6px; scroll-padding-inline: 0; grid-auto-columns: 150px; gap: 14px; }
 }
@@ -380,15 +394,44 @@ select {
 }
 .sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
 .sheet-backdrop { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.sheet-text { padding: 16px; display: grid; gap: 10px; }
+/* A dark fade over the picture's top right corner, behind the red X. */
+.sheet-picture { position: relative; }
+.sheet-picture::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at top right, rgba(0, 0, 0, 0.75) 0, rgba(0, 0, 0, 0.35) 90px, transparent 170px);
+}
+.sheet-body { position: relative; }
+.sheet-text { padding: 20px 16px; display: grid; gap: 14px; }
+/* The red X, tucked into the top right corner of the sheet. Its outer corner
+   follows the sheet's rounded corner (less the 1px border); the opposite
+   corner is rounded to match. The dark fade on the picture and a shadow set
+   it apart from the picture behind it. */
+.sheet-close {
+  position: absolute; top: 0; right: 0; z-index: 1;
+  width: 52px; height: 52px; padding: 0;
+  border-radius: 0 calc(var(--radius) - 1px) 0 var(--radius);
+  display: grid; place-items: center;
+  background: #e5484d; color: #fff; cursor: pointer;
+  border: 0;
+  box-shadow: -2px 2px 10px rgba(0, 0, 0, 0.5);
+  transition: background-color 0.15s;
+}
+.sheet-close:hover { background: #f05a5f; }
+.sheet-close:active { background: #c93a3f; }
+/* Keep a long title clear of the X when there's no picture above it. */
+.sheet-title { padding-right: 52px; }
+.sheet-picture + .sheet-text .sheet-title { padding-right: 0; }
+.description { display: grid; gap: 6px; justify-items: start; }
+.clamp-5 { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
 .sheet-text h2 { font-size: 1.3rem; }
+.sheet-title:focus { outline: none; }
 .sheet-text p { margin: 0; }
-.sheet-form { display: grid; gap: 10px; }
+.sheet-form { display: grid; gap: 14px; }
 @media (max-width: 767px) {
   .sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: var(--radius) var(--radius) 0 0; }
 }
 
-.activity-item { display: grid; gap: 6px; }
+.activity-item { display: grid; gap: 8px; }
 .activity-actions { display: flex; justify-content: flex-end; }
 .download-row .button { justify-self: start; }
 
@@ -407,7 +450,56 @@ select {
 .movie-info { width: 100%; display: flex; flex-direction: column; align-items: flex-start; }
 .remove-corner { margin-top: auto; padding-top: 16px; align-self: flex-end; display: grid; justify-items: end; gap: 8px; }
 .remove-confirm { display: grid; gap: 8px; justify-items: end; text-align: right; }
-.download-block { display: grid; gap: 6px; }
+.download-block { display: grid; gap: 8px; }
 .quality-change { display: grid; gap: 6px; max-width: 360px; }
 .section > .button-row { align-items: center; }
 .movie-head > .movie-poster { align-self: flex-start; }
+
+/* Movie page layout.
+   Phone:  title across the top; poster with the facts beside it;
+           description across; Remove at the right; then Status.
+   Wider:  poster on the left; title, facts, description and Remove to its
+           right, with Remove level with the bottom of the poster. */
+.movie-layout {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  grid-template-areas:
+    "title    title"
+    "poster   facts"
+    "overview overview"
+    "remove   remove";
+  gap: 18px 16px;
+  margin-bottom: 24px;
+}
+.ml-title { grid-area: title; font-size: 1.4rem; }
+.ml-poster { grid-area: poster; width: auto; align-self: start; }
+.ml-facts { grid-area: facts; display: grid; gap: 10px; justify-items: start; align-content: start; }
+.ml-facts p { margin: 0; }
+.ml-overview { grid-area: overview; }
+.movie-layout > .remove-corner { grid-area: remove; margin-top: 0; padding-top: 0; justify-self: end; align-self: end; }
+@media (min-width: 768px) {
+  .movie-layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "poster title"
+      "poster facts"
+      "poster overview"
+      "poster remove";
+    gap: 14px 24px;
+  }
+  .ml-title { font-size: 1.8rem; }
+  .ml-poster { grid-row: 1 / -1; }
+  .movie-layout > .remove-corner { padding-top: 8px; }
+}
+
+/* Page changes: a quick fade (see navigate in lib/router.ts). The side bar
+   and tab bar have names of their own so they stay put while the page fades. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+.sidebar { view-transition-name: sidebar; }
+.tabbar { view-transition-name: tabbar; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  .button { transition: none; }
+  .button:active:not(:disabled) { transform: none; }
+}

@@ -16,7 +16,6 @@ import { MovieDetail } from "./routes/MovieDetail";
 import { MovieReleases } from "./routes/MovieReleases";
 import { Movies } from "./routes/Movies";
 import { Placeholder } from "./routes/Placeholder";
-import { Search } from "./routes/Search";
 import { ShowDetail } from "./routes/ShowDetail";
 import { ShowReleases } from "./routes/ShowReleases";
 import { Shows } from "./routes/Shows";
@@ -67,7 +66,6 @@ function Page({ path }: { path: string }) {
 
 function IndexerPage({ path }: { path: string }) {
   const parts = path.split("/").filter(Boolean); // ["indexers", "add", "yts"]
-  if (parts[1] === "search") return <Search />;
   if (parts[1] === "add" && parts[2] === "torznab") return <IndexerForm key="torznab" torznab />;
   if (parts[1] === "add" && parts[2]) return <IndexerForm key={parts[2]} definitionId={parts[2]} />;
   if (parts[1] === "add") return <AddIndexer />;

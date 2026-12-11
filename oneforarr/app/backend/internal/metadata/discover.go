@@ -24,6 +24,9 @@ type Title struct {
 	// ReleaseDate is "2026-10-01": a movie's release date, or a show's
 	// first air date. Empty when TMDB doesn't know it yet.
 	ReleaseDate string `json:"releaseDate,omitempty"`
+	// HomeRelease is a movie's first digital or disc release in the
+	// country ("2026-12-15"), when it was asked for and TMDB knows it.
+	HomeRelease string `json:"homeRelease,omitempty"`
 }
 
 type tmdbListItem struct {
@@ -120,4 +123,38 @@ func (t *TMDB) Providers(ctx context.Context, region string) ([]Provider, error)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].priority < out[j].priority })
 	return out, nil
+}
+
+// HomeRelease returns a movie's first digital or disc release date in a
+// country ("2026-12-15"), or "" when TMDB lists none: the movie is only in
+// theaters, or not out at all.
+func (t *TMDB) HomeRelease(ctx context.Context, id int, region string) (string, error) {
+	body, err := t.get(ctx, "/movie/"+strconv.Itoa(id)+"/release_dates")
+	if err != nil {
+		return "", err
+	}
+	var page struct {
+		Results []struct {
+			Country string `json:"iso_3166_1"`
+			Dates   []struct {
+				Date string `json:"release_date"` // "2026-12-15T00:00:00.000Z"
+				Type int    `json:"type"`         // 3 theaters, 4 digital, 5 disc
+			} `json:"release_dates"`
+		} `json:"results"`
+	}
+	if err := json.Unmarshal(body, &page); err != nil {
+		return "", errors.New("TMDB's release dates couldn't be read.")
+	}
+	first := ""
+	for _, c := range page.Results {
+		if c.Country != region {
+			continue
+		}
+		for _, d := range c.Dates {
+			if (d.Type == 4 || d.Type == 5) && len(d.Date) >= 10 && (first == "" || d.Date[:10] < first) {
+				first = d.Date[:10]
+			}
+		}
+	}
+	return first, nil
 }

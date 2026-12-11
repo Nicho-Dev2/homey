@@ -36,10 +36,7 @@ export function Indexers() {
     <>
       <header className="page-head">
         <h1>Indexers</h1>
-        <div className="head-actions">
-          <a className="button" href="/indexers/search" onClick={onLinkClick}>Search</a>
-          <a className="button primary" href="/indexers/add" onClick={onLinkClick}>Add</a>
-        </div>
+        <a className="button primary" href="/indexers/add" onClick={onLinkClick}>Add</a>
       </header>
 
       {error && <p className="error" role="alert">{error}</p>}

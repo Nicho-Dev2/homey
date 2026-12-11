@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "bundle": "esbuild src/main.tsx --bundle --minify --format=esm --target=es2022 --outfile=dist/app.js --legal-comments=none",
-    "build": "npm run typecheck && npm run bundle && cp static/index.html static/icon.svg dist/",
+    "build": "npm run typecheck && npm run bundle && cp static/index.html static/icon.svg static/manifest.json dist/",
     "watch": "esbuild src/main.tsx --bundle --format=esm --target=es2022 --outfile=dist/app.js --sourcemap --watch"
   },
   "dependencies": {

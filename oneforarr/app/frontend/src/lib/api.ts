@@ -141,18 +141,7 @@ export type DefinitionDetail = DefinitionSummary & {
   settings: DefinitionSetting[];
 };
 
-// ---- Search ----
-
-export type SearchKind = "search" | "movie" | "tv";
-
-export type Query = {
-  kind: SearchKind;
-  text: string;
-  imdbId?: string;
-  season?: number;
-  episode?: number;
-  categories?: number[];
-};
+// ---- Releases ----
 
 export type Release = {
   indexerId: string;
@@ -169,11 +158,6 @@ export type Release = {
   downloadUrl?: string;
   magnetUrl?: string;
   infoHash?: string;
-};
-
-export type SearchResults = {
-  releases: Release[];
-  failures: { indexerId: string; indexerName: string; error: string }[];
 };
 
 // ---- Movies ----

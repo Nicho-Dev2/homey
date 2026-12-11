@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { errorText } from "../components/Form";
+import { SearchIcon } from "../components/Icons";
 import { Badge, Poster, movieStatus } from "../components/MovieBits";
 import { api, type Movie } from "../lib/api";
 import { onLinkClick } from "../lib/router";
@@ -32,10 +33,10 @@ export function Movies() {
     <>
       <header className="page-head">
         <h1>Movies</h1>
-        <div className="button-row">
-          <a className="button" href="/library" onClick={onLinkClick}>Scan folders</a>
-          <a className="button primary" href="/movies/add" onClick={onLinkClick}>Add</a>
-        </div>
+        <a className="button primary icon-button" href="/movies/add" onClick={onLinkClick}
+          aria-label="Find a movie to add" title="Find a movie to add">
+          <SearchIcon />
+        </a>
       </header>
 
       {error && <p className="error" role="alert">{error}</p>}

@@ -104,10 +104,13 @@ export function MovieDetail({ id }: { id: string }) {
         <a className="button" href="/movies" onClick={onLinkClick}>← Movies</a>
       </header>
 
-      <section className="movie-head">
-        <div className="movie-poster"><Poster path={movie.posterPath} title={movie.title} width={342} /></div>
-        <div className="movie-info">
-          <h1>{movie.title} <span className="muted">{movie.year || ""}</span></h1>
+      {/* All the pieces are in one grid; app.css arranges them for
+          phones (title, poster + facts, description, Remove) and wider screens
+          (poster on the left, everything else to its right). */}
+      <section className="movie-layout">
+        <h1 className="ml-title">{movie.title}</h1>
+        <div className="movie-poster ml-poster"><Poster path={movie.posterPath} title={movie.title} width={342} /></div>
+        <div className="ml-facts">
           {movie.releaseDate && (
             <p className="release-date">{released(movie.releaseDate) ? "Released" : "Comes out"} {formatDate(movie.releaseDate)}</p>
           )}
@@ -117,37 +120,37 @@ export function MovieDetail({ id }: { id: string }) {
             {movie.imdbId && <> · <a href={`https://www.imdb.com/title/${movie.imdbId}/`} target="_blank" rel="noreferrer">IMDb</a></>}
           </p>
           <Badge status={status} />
-          {movie.overview && <p className="overview">{movie.overview}</p>}
-          {d ? (
-            <div className="remove-corner">
-              <CancelDownload kind="movie" id={movie.tmdbId} tag={d.tag} onDone={cancelled} />
-            </div>
-          ) : (
-            <div className="remove-corner">
-              {!confirmRemove ? (
-                <button type="button" className="button danger small-button" onClick={() => setConfirmRemove(true)}>Remove From Library</button>
-              ) : (
-                <div className="remove-confirm">
-                  {file ? (
-                    <>
-                      <label className="check">
-                        <input type="checkbox" checked={deleteFiles} onChange={(e) => setDeleteFiles(e.target.checked)} />
-                        Also delete <code>{folder}</code> from the movies folder
-                      </label>
-                      <p className="muted small">The download in qBittorrent is left alone, so it can keep seeding.</p>
-                    </>
-                  ) : (
-                    <p className="muted small">The app stops looking for it. Nothing is downloaded yet, so no files are touched.</p>
-                  )}
-                  <div className="button-row">
-                    <button type="button" className="button small-button" onClick={() => setConfirmRemove(false)}>Keep it</button>
-                    <button type="button" className="button danger small-button" onClick={remove} disabled={busy === "remove"}>Remove</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
+        {movie.overview && <p className="overview ml-overview">{movie.overview}</p>}
+        {d ? (
+          <div className="remove-corner">
+            <CancelDownload kind="movie" id={movie.tmdbId} tag={d.tag} onDone={cancelled} />
+          </div>
+        ) : (
+          <div className="remove-corner">
+            {!confirmRemove ? (
+              <button type="button" className="button danger small-button" onClick={() => setConfirmRemove(true)}>Remove From Library</button>
+            ) : (
+              <div className="remove-confirm">
+                {file ? (
+                  <>
+                    <label className="check">
+                      <input type="checkbox" checked={deleteFiles} onChange={(e) => setDeleteFiles(e.target.checked)} />
+                      Also delete <code>{folder}</code> from the movies folder
+                    </label>
+                    <p className="muted small">The download in qBittorrent is left alone, so it can keep seeding.</p>
+                  </>
+                ) : (
+                  <p className="muted small">The app stops looking for it. Nothing is downloaded yet, so no files are touched.</p>
+                )}
+                <div className="button-row">
+                  <button type="button" className="button small-button" onClick={() => setConfirmRemove(false)}>Keep it</button>
+                  <button type="button" className="button danger small-button" onClick={remove} disabled={busy === "remove"}>Remove</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="card section">

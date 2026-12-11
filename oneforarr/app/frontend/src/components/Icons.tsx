@@ -34,7 +34,8 @@ export const ShowsIcon = (p: Props) => (
   </Icon>
 );
 
-export const IndexersIcon = (p: Props) => (
+// The magnifying glass on the Movies and Shows pages (find something to add).
+export const SearchIcon = (p: Props) => (
   <Icon {...p}>
     <circle cx="11" cy="11" r="7" />
     <path d="M20 20l-4-4" />

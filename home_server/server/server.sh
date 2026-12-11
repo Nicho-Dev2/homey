@@ -1,6 +1,6 @@
 #!/bin/bash
-# Home server toggle for the MacBook Air.
-#   server.sh on      start everything and keep the Mac awake while plugged in
+# Home server toggle.
+#   server.sh on      start everything
 #   server.sh off     warn about anything in use, then stop everything
 #   server.sh status  show what's running
 # Settings live in server.conf next to this script.
@@ -30,8 +30,6 @@ UPSCALER="$(dirname "$DIR")/ota_upscaler.py"
 UPSCALER_LOG="$HOME/Library/Logs/ota-upscaler.log"
 UPSCALER_PID="$DIR/.upscaler.pid"     # the restart loop below, not Python itself
 OLD_AGENT="$HOME/Library/LaunchAgents/com.home.ota-upscaler.plist"
-AWAKE_PID="$DIR/.caffeinate.pid"
-DRIVE_PID="$DIR/.drive-awake.pid"
 
 notify() { osascript -e "display notification \"$1\" with title \"Home server\"" >/dev/null 2>&1; echo "$1"; }
 
@@ -101,28 +99,6 @@ stop_upscaler() {
 
 drive_mounted() { mount | grep -qF " on $MEDIA_DRIVE "; }
 
-# Touches a tiny file every 2 minutes so the drive never spins down while the
-# server is on (a spinning drive waking up can draw too much power over USB and drop out).
-drive_awake_loop() {
-  while true; do
-    touch "$MEDIA_DRIVE/.keep-awake" 2>/dev/null
-    sleep 120
-  done
-}
-
-start_drive_awake() {
-  [ -f "$DRIVE_PID" ] && kill -0 "$(cat "$DRIVE_PID")" 2>/dev/null && return 0
-  nohup "$SELF" _drive_awake >/dev/null 2>&1 &
-  echo $! > "$DRIVE_PID"
-}
-
-stop_drive_awake() {
-  if [ -f "$DRIVE_PID" ]; then
-    kill "$(cat "$DRIVE_PID")" 2>/dev/null
-    rm -f "$DRIVE_PID"
-  fi
-}
-
 # ---- Jellyfin checks ------------------------------------------------------ #
 
 jellyfin_get() {
@@ -179,7 +155,6 @@ cmd_on() {
       notify "Media drive not connected ($MEDIA_DRIVE): server not started"
       return 1
     fi
-    start_drive_awake
   fi
 
   if arr_ready; then
@@ -199,12 +174,6 @@ cmd_on() {
   start_upscaler || problems+=("upscaler (see $UPSCALER_LOG)")
 
   open -a "$JELLYFIN_APP" || problems+=("Jellyfin")
-
-  # Keep the Mac awake while on the charger (-s only applies on AC power).
-  if ! { [ -f "$AWAKE_PID" ] && kill -0 "$(cat "$AWAKE_PID")" 2>/dev/null; }; then
-    nohup caffeinate -s -i >/dev/null 2>&1 &
-    echo $! > "$AWAKE_PID"
-  fi
 
   if [ ${#problems[@]} -eq 0 ]; then
     notify "Server is ON"
@@ -231,13 +200,7 @@ cmd_off() {
   fi
   stop_upscaler
   osascript -e "quit app \"$JELLYFIN_APP\"" >/dev/null 2>&1
-  stop_drive_awake
-
-  if [ -f "$AWAKE_PID" ]; then
-    kill "$(cat "$AWAKE_PID")" 2>/dev/null
-    rm -f "$AWAKE_PID"
-  fi
-  notify "Server is OFF — the Mac can sleep normally"
+  notify "Server is OFF"
 }
 
 cmd_status() {
@@ -258,11 +221,8 @@ cmd_status() {
   else
     echo "Docker stack: stopped"
   fi
-  { [ -f "$AWAKE_PID" ] && kill -0 "$(cat "$AWAKE_PID")" 2>/dev/null; } && s="yes" || s="no"
-  echo "Kept awake:   $s"
   if [ -n "$MEDIA_DRIVE" ]; then
     drive_mounted && s="connected" || s="NOT connected"
-    { [ -f "$DRIVE_PID" ] && kill -0 "$(cat "$DRIVE_PID")" 2>/dev/null; } && s="$s, kept spinning" || s="$s, may spin down"
     echo "Media drive:  $s"
   fi
   local report; report="$(in_use_report)"
@@ -275,6 +235,5 @@ case "${1:-}" in
   off)    cmd_off "${2:-}" ;;
   status) cmd_status ;;
   _upscaler_loop) upscaler_loop ;;     # used by "on"; not for typing by hand
-  _drive_awake)   drive_awake_loop ;;  # used by "on"; not for typing by hand
   *)      echo "Usage: $0 on | off [--force] | status"; exit 1 ;;
 esac

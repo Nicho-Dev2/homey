@@ -61,17 +61,17 @@ export function AddShow() {
 
       <ul className="list">
         {results?.map((r) => (
-          <li key={r.tmdbId} className="card lookup">
+          <li key={r.tmdbId} className="card lookup lookup-add">
             <div className="lookup-poster"><Poster path={r.posterPath} title={r.title} width={185} /></div>
             <div className="lookup-body">
-              <strong>{r.title}</strong> <span className="muted">{r.year || ""}</span>
+              <div><strong>{r.title}</strong> <span className="muted">{r.year || ""}</span></div>
               <p className="muted small clamp">{r.overview}</p>
               {r.inLibrary ? (
-                <a className="button" href={`/shows/${r.tmdbId}`} onClick={onLinkClick}>In library</a>
+                <a className="button lookup-action" href={`/shows/${r.tmdbId}`} onClick={onLinkClick}>In library</a>
               ) : open === r.tmdbId ? (
                 <AddOptions id={r.tmdbId} presets={presets} defaultQuality={defaultQuality} />
               ) : (
-                <button type="button" className="button primary" onClick={() => setOpen(r.tmdbId)}>Add…</button>
+                <button type="button" className="button primary lookup-action" onClick={() => setOpen(r.tmdbId)}>Add</button>
               )}
             </div>
           </li>

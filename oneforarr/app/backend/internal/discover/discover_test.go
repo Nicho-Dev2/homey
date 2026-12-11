@@ -34,6 +34,19 @@ func TestPage(t *testing.T) {
 				{"id":12,"title":"New Movie","release_date":"2026-11-01","poster_path":"/p"},
 				{"id":13,"title":"No Poster","release_date":"2026-11-01"},
 				{"id":14,"title":"Not Out Yet","release_date":"2099-01-01","poster_path":"/p"}]}`))
+		case strings.HasSuffix(r.URL.Path, "/release_dates"):
+			switch r.URL.Path {
+			case "/movie/11/release_dates": // out on digital in the US
+				w.Write([]byte(`{"results":[{"iso_3166_1":"US","release_dates":[
+					{"release_date":"2020-12-01T00:00:00.000Z","type":3},
+					{"release_date":"2021-02-01T00:00:00.000Z","type":4}]}]}`))
+			case "/movie/12/release_dates": // US theaters only; digital elsewhere
+				w.Write([]byte(`{"results":[
+					{"iso_3166_1":"US","release_dates":[{"release_date":"2026-11-01T00:00:00.000Z","type":3}]},
+					{"iso_3166_1":"GB","release_dates":[{"release_date":"2026-11-02T00:00:00.000Z","type":4}]}]}`))
+			default:
+				w.Write([]byte(`{"results":[]}`))
+			}
 		case strings.HasPrefix(r.URL.Path, "/trending/tv"), r.URL.Path == "/discover/tv":
 			w.Write([]byte(`{"results":[
 				{"id":20,"name":"Show I Have","first_air_date":"2019-01-01","poster_path":"/p"},
@@ -66,6 +79,15 @@ func TestPage(t *testing.T) {
 	if strings.Join(titles, "|") != want {
 		t.Errorf("rows: %v", titles)
 	}
+	// Trending movies: only the ones already out on digital or disc in the US.
+	var trending []string
+	for _, it := range page.Rows[0].Items {
+		trending = append(trending, it.Title.Title+" "+it.HomeRelease)
+	}
+	if strings.Join(trending, "|") != "Added Not Downloaded 2021-02-01" {
+		t.Errorf("trending movies: %v", trending)
+	}
+
 	newOnFlix := page.Rows[2].Items
 	var got []string
 	for _, it := range newOnFlix {
@@ -115,5 +137,15 @@ func TestAmazonAndAppleLast(t *testing.T) {
 	}
 	if strings.Join(got, "|") != "Netflix|Disney Plus|Max|Amazon Prime Video|Apple TV+" {
 		t.Errorf("order: %v", got)
+	}
+}
+
+func TestDigitalDateNotYet(t *testing.T) {
+	rows := []Row{{ID: "trending-movies", Items: []metadata.Title{
+		{Kind: "movie", TMDBID: 1, Title: "At Home", ReleaseDate: "2026-09-01", HomeRelease: "2026-11-20"},
+		{Kind: "movie", TMDBID: 2, Title: "Digital Next Month", ReleaseDate: "2026-11-01", HomeRelease: "2026-12-20"}}}}
+	out := filter(rows, store.Data{}, time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC))
+	if len(out) != 1 || len(out[0].Items) != 1 || out[0].Items[0].Title.Title != "At Home" {
+		t.Errorf("got %+v", out)
 	}
 }
